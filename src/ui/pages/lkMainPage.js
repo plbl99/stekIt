@@ -29,7 +29,7 @@ export class LkMainPage {
    * ВАЖНО: вызывать ДО goto(), чтобы не пропустить запрос.
    * @returns {Promise<object>} payload ответа
    */
-  waitForCurrencyAvailable() {
+  async waitForCurrencyAvailable() {
     return this.page
       .waitForResponse(
         (r) => r.url().includes("/v2/payment/currency/available") && r.ok(),
@@ -127,5 +127,38 @@ export class LkMainPage {
       const text = await this.errorHint.innerText();
       return parseInt(text.replace(/\D/g, ""), 10);
     });
+  }
+
+  /**
+   * Вводит сумму и дожидается ответа /v1/payment/calculate/amount.
+   * Комбинирует waitForCalculateAmount + fillReceiveAmount в один шаг.
+   * @param {number|string} amount - сумма для ввода
+   * @returns {Promise<object>} payload ответа calculate/amount
+   */
+  async calculateReceiveAmount(amount) {
+    const calculatePromise = this.waitForCalculateAmount();
+    await this.fillReceiveAmount(amount);
+    return calculatePromise;
+  }
+
+  /**
+   * Возвращает минимальную сумму отправки для первой валюты из ответа /v2/payment/currency/available.
+   * ВАЖНО: вызывать ДО goto(), чтобы не пропустить запрос.
+   * @returns {Promise<number>} минимальная сумма в RUB
+   */
+  async getMinSendAmount() {
+    const currencyPayload = await this.waitForCurrencyAvailable();
+    return currencyPayload.send.currencySend[0].minAmount;
+  }
+
+  /**
+   * Проверяет что под полем "К оплате" отображается ошибка с минимальной суммой,
+   * и что сумма в сообщении совпадает с ожидаемым значением из API.
+   * @param {number} expectedAmount - ожидаемая минимальная сумма из payload API
+   */
+  async checkMinAmountError(expectedAmount) {
+    await expect(this.errorHint).toBeVisible();
+    const actualAmount = await this.getErrorHintAmount();
+    expect(actualAmount).toBe(expectedAmount);
   }
 }

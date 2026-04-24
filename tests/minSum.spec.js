@@ -1,21 +1,18 @@
 import { test, expect } from "../src/ui/fixtures/index.js";
 
+const TEST_DATA = {
+  receiveCurrency: "USD",
+  receiveAmount: 2000,
+};
+
 test("Минимальная сумма платежа", async ({ lkMainPage }) => {
-  const currencyPromise = lkMainPage.waitForCurrencyAvailable();
   await lkMainPage.goto();
 
-  const currency = "USD";
-  const value = 2000;
-  const currencyPayload = await currencyPromise;
-  const minAmount = currencyPayload.send.currencySend[0].minAmount;
+  const minAmount = await lkMainPage.getMinSendAmount();
 
-  await lkMainPage.selectReceiveCurrency(currency);
-  await lkMainPage.fillReceiveAmount(value);
+  await lkMainPage.selectReceiveCurrency(TEST_DATA.receiveCurrency);
+  await lkMainPage.fillReceiveAmount(TEST_DATA.receiveAmount);
 
-  await expect(lkMainPage.errorHint).toBeVisible();
-
-  const hintAmount = await lkMainPage.getErrorHintAmount();
-  expect(hintAmount).toBe(minAmount);
-
+  await lkMainPage.checkMinAmountError(minAmount);
   await lkMainPage.checkContinueBtnDisabled();
 });

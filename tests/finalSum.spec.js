@@ -1,18 +1,24 @@
 import { test } from "../src/ui/fixtures/index.js";
 
+const TEST_DATA = {
+  receiveCurrency: "USD",
+  receiveAmount: 6000,
+};
+
 test("Расчет финальной суммы", async ({ lkMainPage, langEN }) => {
-  const currencyPromise = lkMainPage.waitForCurrencyAvailable();
-  const currency = "USD";
-  const value = 6000;
   await lkMainPage.goto();
-  await currencyPromise;
+  await lkMainPage.waitForCurrencyAvailable();
 
-  await lkMainPage.selectReceiveCurrency(currency);
+  await lkMainPage.selectReceiveCurrency(TEST_DATA.receiveCurrency);
 
-  const calculatePromise = lkMainPage.waitForCalculateAmount();
-  await lkMainPage.fillReceiveAmount(value);
-  const { fixedFeeAmount, fixedFeeThreshold } = await calculatePromise;
+  const calculationResult = await lkMainPage.calculateReceiveAmount(
+    TEST_DATA.receiveAmount,
+  );
 
-  await lkMainPage.checkFeeMessage(fixedFeeAmount, fixedFeeThreshold);
+  await lkMainPage.checkFeeMessage(
+    calculationResult.fixedFeeAmount,
+    calculationResult.fixedFeeThreshold,
+  );
+
   await lkMainPage.checkContinueBtnEnabled();
 });
